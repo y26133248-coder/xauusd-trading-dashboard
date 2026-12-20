@@ -4,41 +4,136 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>XAUUSD Trading Station</title>
+<title>Trading Station | Eightcap</title>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#0b0e14;color:#e8edf5;
-font-family:Arial,sans-serif}
-header{padding:20px 24px;background:#121722;
-border-bottom:1px solid #273142}
+
+body{
+ margin:0;
+ background:#0b0e14;
+ color:#e8edf5;
+ font-family:Arial,sans-serif;
+}
+
+header{
+ padding:20px 24px;
+ background:#121722;
+ border-bottom:1px solid #273142;
+}
+
 h1{font-size:22px;margin:0}
-.sub{color:#8c9bb0;font-size:13px;margin-top:7px}
-main{max-width:1400px;margin:auto;padding:20px}
-.top{display:flex;justify-content:space-between;
-align-items:center;gap:12px;flex-wrap:wrap}
-button{background:#1b2534;color:#dce5f2;border:1px solid #34445b;
-padding:10px 16px;border-radius:7px;cursor:pointer}
-button.active{background:#d69b36;color:#10151d;
-border-color:#d69b36;font-weight:bold}
-#chart{width:100%;height:650px;margin-top:18px;
-border:1px solid #273142;border-radius:10px;
-overflow:hidden;background:#111722}
-iframe{width:100%;height:100%;border:0}
-.note{color:#8290a5;font-size:12px;margin-top:12px}
+
+.sub{
+ color:#8c9bb0;
+ font-size:13px;
+ margin-top:7px;
+}
+
+main{
+ max-width:1450px;
+ margin:auto;
+ padding:20px;
+}
+
+.top{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:15px;
+ flex-wrap:wrap;
+}
+
+button{
+ background:#1b2534;
+ color:#dce5f2;
+ border:1px solid #34445b;
+ padding:10px 16px;
+ border-radius:7px;
+ cursor:pointer;
+ font-size:14px;
+}
+
+button.active{
+ background:#d69b36;
+ color:#10151d;
+ border-color:#d69b36;
+ font-weight:bold;
+}
+
+.assets,.timeframes{
+ display:flex;
+ flex-wrap:wrap;
+ gap:8px;
+}
+
+.section{
+ margin-top:22px;
+}
+
+#chart{
+ width:100%;
+ height:650px;
+ margin-top:15px;
+ border:1px solid #273142;
+ border-radius:10px;
+ overflow:hidden;
+ background:#111722;
+}
+
+iframe{
+ width:100%;
+ height:100%;
+ border:0;
+}
+
+.note{
+ color:#8290a5;
+ font-size:12px;
+ margin-top:12px;
+}
+
+@media(max-width:600px){
+ main{padding:12px}
+ #chart{height:520px}
+ h1{font-size:18px}
+}
 </style>
 </head>
+
 <body>
+
 <header>
-<h1>GOLD / XAUUSD TRADING STATION</h1>
-<div class="sub">EIGHTCAP · TradingView · Technical Analysis</div>
-</header>
-<main>
-<div class="top">
-<div>
-<strong>XAUUSD</strong>
-<div class="sub">Gold vs US Dollar</div>
+<h1>TRADING STATION</h1>
+<div class="sub">
+EIGHTCAP · GOLD · BITCOIN · TECHNICAL ANALYSIS
 </div>
-<div id="buttons">
+</header>
+
+<main>
+
+<div class="section">
+<div class="sub">SELECT MARKET</div>
+<div class="assets" style="margin-top:10px">
+<button class="active" data-symbol="EIGHTCAP:XAUUSD">
+🥇 XAUUSD
+</button>
+
+<button data-symbol="EIGHTCAP:BTCUSD">
+₿ BTCUSD
+</button>
+</div>
+</div>
+
+<div class="section top">
+<div>
+<strong id="marketName">XAUUSD</strong>
+<div class="sub" id="marketDescription">
+Gold / US Dollar · Eightcap
+</div>
+</div>
+
+<div class="timeframes">
 <button data-tf="1">M1</button>
 <button data-tf="5">M5</button>
 <button data-tf="15" class="active">M15</button>
@@ -47,37 +142,90 @@ iframe{width:100%;height:100%;border:0}
 <button data-tf="D">D1</button>
 </div>
 </div>
+
 <div id="chart">
-<iframe id="tv"
-src="https://www.tradingview.com/widgetembed/?symbol=EIGHTCAP%3AXAUUSD&interval=15&theme=dark&style=1&locale=en&toolbarbg=%23111722&enable_publishing=false&allow_symbol_change=false&save_image=false&hide_side_toolbar=false&details=true&hotlist=false&calendar=false"
-allowfullscreen></iframe>
+<iframe
+ id="tv"
+ src="https://www.tradingview.com/widgetembed/?symbol=EIGHTCAP%3AXAUUSD&interval=15&theme=dark&style=1&locale=en&toolbarbg=%23111722&enable_publishing=false&allow_symbol_change=false&save_image=false&hide_side_toolbar=false&details=true&hotlist=false&calendar=false"
+ allowfullscreen>
+</iframe>
 </div>
+
 <div class="note">
-Price chart provided by TradingView. Symbol: EIGHTCAP:XAUUSD
+Data and chart provided by TradingView.
+Market source: Eightcap.
 </div>
+
 </main>
+
 <script>
-const frame=document.getElementById('tv');
-const buttons=document.querySelectorAll('[data-tf]');
-function changeTF(tf){
-const url=new URL('https://www.tradingview.com/widgetembed/');
-url.searchParams.set('symbol','EIGHTCAP:XAUUSD');
-url.searchParams.set('interval',tf);
-url.searchParams.set('theme','dark');
-url.searchParams.set('style','1');
-url.searchParams.set('locale','en');
-url.searchParams.set('toolbarbg','#111722');
-url.searchParams.set('enable_publishing','false');
-url.searchParams.set('allow_symbol_change','false');
-url.searchParams.set('save_image','false');
-url.searchParams.set('hide_side_toolbar','false');
-url.searchParams.set('details','true');
-url.searchParams.set('hotlist','false');
-url.searchParams.set('calendar','false');
-frame.src=url.toString();
-buttons.forEach(b=>b.classList.toggle('active',b.dataset.tf===tf));
+let currentSymbol = "EIGHTCAP:XAUUSD";
+let currentTF = "15";
+
+const frame = document.getElementById("tv");
+
+function updateChart(){
+
+ const url = new URL(
+ "https://www.tradingview.com/widgetembed/"
+ );
+
+ url.searchParams.set("symbol",currentSymbol);
+ url.searchParams.set("interval",currentTF);
+ url.searchParams.set("theme","dark");
+ url.searchParams.set("style","1");
+ url.searchParams.set("locale","en");
+ url.searchParams.set("toolbarbg","#111722");
+ url.searchParams.set("enable_publishing","false");
+ url.searchParams.set("allow_symbol_change","false");
+ url.searchParams.set("save_image","false");
+ url.searchParams.set("hide_side_toolbar","false");
+ url.searchParams.set("details","true");
+ url.searchParams.set("hotlist","false");
+ url.searchParams.set("calendar","false");
+
+ frame.src = url.toString();
 }
-buttons.forEach(b=>b.addEventListener('click',()=>changeTF(b.dataset.tf)));
+
+document.querySelectorAll("[data-symbol]").forEach(button=>{
+
+ button.addEventListener("click",()=>{
+
+  currentSymbol = button.dataset.symbol;
+
+  document.querySelectorAll("[data-symbol]")
+   .forEach(b=>b.classList.remove("active"));
+
+  button.classList.add("active");
+
+  const isGold = currentSymbol === "EIGHTCAP:XAUUSD";
+
+  document.getElementById("marketName").textContent =
+   isGold ? "XAUUSD" : "BTCUSD";
+
+  document.getElementById("marketDescription").textContent =
+   isGold ? "Gold / US Dollar · Eightcap" :
+   "Bitcoin / US Dollar · Eightcap";
+
+  updateChart();
+ });
+});
+
+document.querySelectorAll("[data-tf]").forEach(button=>{
+
+ button.addEventListener("click",()=>{
+
+  currentTF = button.dataset.tf;
+
+  document.querySelectorAll("[data-tf]")
+   .forEach(b=>b.classList.remove("active"));
+
+  button.classList.add("active");
+
+  updateChart();
+ });
+});
 </script>
+
 </body>
 </html>
