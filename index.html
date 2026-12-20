@@ -1,231 +1,443 @@
 
-<!DOCTYPE html>
-<html lang="th">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Trading Station | Eightcap</title>
+ //@version=6
+indicator("MULTI-SYSTEM PRO V1", shorttitle="MS PRO V1", overlay=true, max_labels_count=500, max_lines_count=300, max_boxes_count=100)
 
-<style>
-*{box-sizing:border-box}
+//====================================================
+// 1. SETTINGS
+//====================================================
+groupMain = "01. Main Settings"
+showDashboard = input.bool(true, "Show Analysis Dashboard", group=groupMain)
+showEMAs = input.bool(true, "Show EMA 20/50/200", group=groupMain)
+showSR = input.bool(true, "Show Support / Resistance", group=groupMain)
+showAggregate = input.bool(true, "Show Multi-System BUY/SELL", group=groupMain)
+minScore = input.int(3, "Minimum systems agreeing", minval=2, maxval=8, group=groupMain)
+pivotLen = input.int(5, "Swing Pivot Length", minval=2, maxval=20, group=groupMain)
 
-body{
- margin:0;
- background:#0b0e14;
- color:#e8edf5;
- font-family:Arial,sans-serif;
-}
+groupVisual = "02. Symbol Settings"
+showTrend = input.bool(true, "01 Trend Following", group=groupVisual)
+showSMC = input.bool(true, "02 SMC BOS / CHOCH", group=groupVisual)
+showLiquidity = input.bool(true, "03 Liquidity Sweep", group=groupVisual)
+showZones = input.bool(true, "04 FVG / Order Block", group=groupVisual)
+showMomentum = input.bool(true, "05 Momentum RSI / MACD", group=groupVisual)
+showVWAP = input.bool(true, "06 VWAP / ADX", group=groupVisual)
+showPA = input.bool(true, "07 Price Action", group=groupVisual)
+showSRSignals = input.bool(true, "08 Support / Resistance Reaction", group=groupVisual)
+showBreakRetest = input.bool(true, "09 Breakout / Retest", group=groupVisual)
+showATR = input.bool(true, "10 ATR Volatility", group=groupVisual)
 
-header{
- padding:20px 24px;
- background:#121722;
- border-bottom:1px solid #273142;
-}
+groupParams = "03. Indicator Parameters"
+rsiLen = input.int(14, "RSI Length", minval=2, group=groupParams)
+macdFast = input.int(12, "MACD Fast", minval=1, group=groupParams)
+macdSlow = input.int(26, "MACD Slow", minval=2, group=groupParams)
+macdSignal = input.int(9, "MACD Signal", minval=1, group=groupParams)
+adxLen = input.int(14, "ADX Length", minval=2, group=groupParams)
+adxMin = input.float(20, "Minimum ADX", minval=1, step=0.5, group=groupParams)
+atrLen = input.int(14, "ATR Length", minval=2, group=groupParams)
+atrSL = input.float(1.5, "Stop Loss ATR Multiplier", minval=0.1, step=0.1, group=groupParams)
+rr = input.float(2.0, "Take Profit Risk/Reward", minval=0.5, step=0.1, group=groupParams)
 
-h1{font-size:22px;margin:0}
+groupStyle = "04. Display Settings"
+signalSize = input.string("Small", "Symbol Size", options=["Tiny", "Small", "Normal", "Large"], group=groupStyle)
+showSignalLabels = input.bool(true, "Show System Name Labels", group=groupStyle)
+showRiskLevels = input.bool(true, "Show Aggregate Entry / SL / TP", group=groupStyle)
 
-.sub{
- color:#8c9bb0;
- font-size:13px;
- margin-top:7px;
-}
+//====================================================
+// 2. BASE INDICATORS
+//====================================================
+ema20 = ta.ema(close, 20)
+ema50 = ta.ema(close, 50)
+ema200 = ta.ema(close, 200)
 
-main{
- max-width:1450px;
- margin:auto;
- padding:20px;
-}
+rsi = ta.rsi(close, rsiLen)
+[macdLine, macdSig, macdHist] = ta.macd(close, macdFast, macdSlow, macdSignal)
+[diPlus, diMinus, adx] = ta.dmi(adxLen, adxLen)
+atr = ta.atr(atrLen)
+atrAverage = ta.sma(atr, 20)
+vwapValue = ta.vwap(hlc3)
 
-.top{
- display:flex;
- justify-content:space-between;
- align-items:center;
- gap:15px;
- flex-wrap:wrap;
-}
+plot(showEMAs ? ema20 : na, "EMA 20", color=color.yellow, linewidth=1)
+plot(showEMAs ? ema50 : na, "EMA 50", color=color.orange, linewidth=1)
+plot(showEMAs ? ema200 : na, "EMA 200", color=color.blue, linewidth=2)
+plot(showVWAP ? vwapValue : na, "VWAP", color=color.aqua, linewidth=1)
 
-button{
- background:#1b2534;
- color:#dce5f2;
- border:1px solid #34445b;
- padding:10px 16px;
- border-radius:7px;
- cursor:pointer;
- font-size:14px;
-}
+//====================================================
+// 3. SWING STRUCTURE
+//====================================================
+pivotHigh = ta.pivothigh(high, pivotLen, pivotLen)
+pivotLow = ta.pivotlow(low, pivotLen, pivotLen)
 
-button.active{
- background:#d69b36;
- color:#10151d;
- border-color:#d69b36;
- font-weight:bold;
-}
+var float lastHigh = na
+var float lastLow = na
 
-.assets,.timeframes{
- display:flex;
- flex-wrap:wrap;
- gap:8px;
-}
+if not na(pivotHigh)
+    lastHigh := pivotHigh
 
-.section{
- margin-top:22px;
-}
+if not na(pivotLow)
+    lastLow := pivotLow
 
-#chart{
- width:100%;
- height:650px;
- margin-top:15px;
- border:1px solid #273142;
- border-radius:10px;
- overflow:hidden;
- background:#111722;
-}
+plot(showSR ? lastHigh : na, "Resistance", color=color.red, linewidth=1, style=plot.style_stepline)
+plot(showSR ? lastLow : na, "Support", color=color.lime, linewidth=1, style=plot.style_stepline)
 
-iframe{
- width:100%;
- height:100%;
- border:0;
-}
+bullBOS = not na(lastHigh) and ta.crossover(close, lastHigh)
+bearBOS = not na(lastLow) and ta.crossunder(close, lastLow)
 
-.note{
- color:#8290a5;
- font-size:12px;
- margin-top:12px;
-}
+var int marketDirection = 0
+bullCHOCH = bullBOS and marketDirection == -1
+bearCHOCH = bearBOS and marketDirection == 1
 
-@media(max-width:600px){
- main{padding:12px}
- #chart{height:520px}
- h1{font-size:18px}
-}
-</style>
-</head>
+if bullBOS
+    marketDirection := 1
+if bearBOS
+    marketDirection := -1
 
-<body>
+//====================================================
+// 4. SYSTEM 01 - TREND FOLLOWING
+//====================================================
+trendBuy = ema20 > ema50 and ema50 > ema200 and close > ema20
+trendSell = ema20 < ema50 and ema50 < ema200 and close < ema20
 
-<header>
-<h1>TRADING STATION</h1>
-<div class="sub">
-EIGHTCAP · GOLD · BITCOIN · TECHNICAL ANALYSIS
-</div>
-</header>
+//====================================================
+// 5. SYSTEM 02 - SMC
+//====================================================
+smcBuy = bullBOS or bullCHOCH
+smcSell = bearBOS or bearCHOCH
 
-<main>
+//====================================================
+// 6. SYSTEM 03 - LIQUIDITY SWEEP
+//====================================================
+sweepHigh = not na(lastHigh) and high > lastHigh and close < lastHigh and close < open
+sweepLow = not na(lastLow) and low < lastLow and close > lastLow and close > open
 
-<div class="section">
-<div class="sub">SELECT MARKET</div>
-<div class="assets" style="margin-top:10px">
-<button class="active" data-symbol="EIGHTCAP:XAUUSD">
-🥇 XAUUSD
-</button>
+liquidityBuy = sweepLow
+liquiditySell = sweepHigh
 
-<button data-symbol="EIGHTCAP:BTCUSD">
-₿ BTCUSD
-</button>
-</div>
-</div>
+//====================================================
+// 7. SYSTEM 04 - FVG / ORDER BLOCK
+//====================================================
+bullFVG = bar_index >= 2 and low > high[2]
+bearFVG = bar_index >= 2 and high < low[2]
 
-<div class="section top">
-<div>
-<strong id="marketName">XAUUSD</strong>
-<div class="sub" id="marketDescription">
-Gold / US Dollar · Eightcap
-</div>
-</div>
+var float bullOBHigh = na
+var float bullOBLow = na
+var float bearOBHigh = na
+var float bearOBLow = na
 
-<div class="timeframes">
-<button data-tf="1">M1</button>
-<button data-tf="5">M5</button>
-<button data-tf="15" class="active">M15</button>
-<button data-tf="60">H1</button>
-<button data-tf="240">H4</button>
-<button data-tf="D">D1</button>
-</div>
-</div>
+if bullBOS and close[1] < open[1]
+    bullOBHigh := high[1]
+    bullOBLow := low[1]
 
-<div id="chart">
-<iframe
- id="tv"
- src="https://www.tradingview.com/widgetembed/?symbol=EIGHTCAP%3AXAUUSD&interval=15&theme=dark&style=1&locale=en&toolbarbg=%23111722&enable_publishing=false&allow_symbol_change=false&save_image=false&hide_side_toolbar=false&details=true&hotlist=false&calendar=false"
- allowfullscreen>
-</iframe>
-</div>
+if bearBOS and close[1] > open[1]
+    bearOBHigh := high[1]
+    bearOBLow := low[1]
 
-<div class="note">
-Data and chart provided by TradingView.
-Market source: Eightcap.
-</div>
+inBullOB = not na(bullOBHigh) and close <= bullOBHigh and close >= bullOBLow
+inBearOB = not na(bearOBHigh) and close >= bearOBLow and close <= bearOBHigh
 
-</main>
+inBullFVG = bar_index >= 2 and low[1] > high[3] and close < low[1] and close > high[3]
+inBearFVG = bar_index >= 2 and high[1] < low[3] and close > high[1] and close < low[3]
 
-<script>
-let currentSymbol = "EIGHTCAP:XAUUSD";
-let currentTF = "15";
+zoneBuy = inBullOB or inBullFVG or bullFVG
+zoneSell = inBearOB or inBearFVG or bearFVG
 
-const frame = document.getElementById("tv");
+var box bullBox = na
+var box bearBox = na
 
-function updateChart(){
+if showZones and bullFVG
+    if not na(bullBox)
+        box.delete(bullBox)
+    bullBox := box.new(bar_index - 2, low, bar_index + 15, high[2], border_color=color.aqua, bgcolor=color.new(color.aqua, 88))
 
- const url = new URL(
- "https://www.tradingview.com/widgetembed/"
- );
+if showZones and bearFVG
+    if not na(bearBox)
+        box.delete(bearBox)
+    bearBox := box.new(bar_index - 2, low[2], bar_index + 15, high, border_color=color.fuchsia, bgcolor=color.new(color.fuchsia, 88))
 
- url.searchParams.set("symbol",currentSymbol);
- url.searchParams.set("interval",currentTF);
- url.searchParams.set("theme","dark");
- url.searchParams.set("style","1");
- url.searchParams.set("locale","en");
- url.searchParams.set("toolbarbg","#111722");
- url.searchParams.set("enable_publishing","false");
- url.searchParams.set("allow_symbol_change","false");
- url.searchParams.set("save_image","false");
- url.searchParams.set("hide_side_toolbar","false");
- url.searchParams.set("details","true");
- url.searchParams.set("hotlist","false");
- url.searchParams.set("calendar","false");
+//====================================================
+// 8. SYSTEM 05 - MOMENTUM
+//====================================================
+momentumBuy = ta.crossover(rsi, 50) and macdLine > macdSig
+momentumSell = ta.crossunder(rsi, 50) and macdLine < macdSig
 
- frame.src = url.toString();
-}
+//====================================================
+// 9. SYSTEM 06 - VWAP / ADX
+//====================================================
+vwapBuy = close > vwapValue and diPlus > diMinus and adx >= adxMin
+vwapSell = close < vwapValue and diMinus > diPlus and adx >= adxMin
 
-document.querySelectorAll("[data-symbol]").forEach(button=>{
+//====================================================
+// 10. SYSTEM 07 - PRICE ACTION
+//====================================================
+bullEngulf = close > open and close[1] < open[1] and close >= open[1] and open <= close[1]
+bearEngulf = close < open and close[1] > open[1] and close <= open[1] and open >= close[1]
 
- button.addEventListener("click",()=>{
+candleRange = math.max(high - low, syminfo.mintick)
+lowerWick = math.min(open, close) - low
+upperWick = high - math.max(open, close)
 
-  currentSymbol = button.dataset.symbol;
+bullPin = lowerWick >= candleRange * 0.60 and close > open
+bearPin = upperWick >= candleRange * 0.60 and close < open
 
-  document.querySelectorAll("[data-symbol]")
-   .forEach(b=>b.classList.remove("active"));
+paBuy = bullEngulf or bullPin
+paSell = bearEngulf or bearPin
 
-  button.classList.add("active");
+//====================================================
+// 11. SYSTEM 08 - SUPPORT / RESISTANCE REACTION
+//====================================================
+srBuy = not na(lastLow) and low <= lastLow and close > lastLow and close > open
+srSell = not na(lastHigh) and high >= lastHigh and close < lastHigh and close < open
 
-  const isGold = currentSymbol === "EIGHTCAP:XAUUSD";
+//====================================================
+// 12. SYSTEM 09 - BREAKOUT / RETEST
+//====================================================
+var float bullBreakLevel = na
+var float bearBreakLevel = na
+var int bullBreakBar = na
+var int bearBreakBar = na
 
-  document.getElementById("marketName").textContent =
-   isGold ? "XAUUSD" : "BTCUSD";
+if bullBOS
+    bullBreakLevel := lastHigh
+    bullBreakBar := bar_index
 
-  document.getElementById("marketDescription").textContent =
-   isGold ? "Gold / US Dollar · Eightcap" :
-   "Bitcoin / US Dollar · Eightcap";
+if bearBOS
+    bearBreakLevel := lastLow
+    bearBreakBar := bar_index
 
-  updateChart();
- });
-});
+bullRetest = not na(bullBreakLevel) and not na(bullBreakBar) and bar_index > bullBreakBar and bar_index - bullBreakBar <= 20 and low <= bullBreakLevel and close > bullBreakLevel and close > open
+bearRetest = not na(bearBreakLevel) and not na(bearBreakBar) and bar_index > bearBreakBar and bar_index - bearBreakBar <= 20 and high >= bearBreakLevel and close < bearBreakLevel and close < open
 
-document.querySelectorAll("[data-tf]").forEach(button=>{
+if bullRetest
+    bullBreakLevel := na
+    bullBreakBar := na
 
- button.addEventListener("click",()=>{
+if bearRetest
+    bearBreakLevel := na
+    bearBreakBar := na
 
-  currentTF = button.dataset.tf;
+breakBuy = bullRetest
+breakSell = bearRetest
 
-  document.querySelectorAll("[data-tf]")
-   .forEach(b=>b.classList.remove("active"));
+//====================================================
+// 13. SYSTEM 10 - ATR VOLATILITY
+//====================================================
+highVolatility = atr > atrAverage * 1.2
+atrBuy = highVolatility and close > open and trendBuy
+atrSell = highVolatility and close < open and trendSell
 
-  button.classList.add("active");
+//====================================================
+// 14. CONFIRMED SIGNALS
+//====================================================
+confirmed = barstate.isconfirmed
 
-  updateChart();
- });
-});
-</script>
+tBuy = showTrend and trendBuy and confirmed
+tSell = showTrend and trendSell and confirmed
 
-</body>
-</html>
+sBuy = showSMC and smcBuy and confirmed
+sSell = showSMC and smcSell and confirmed
+
+lBuy = showLiquidity and liquidityBuy and confirmed
+lSell = showLiquidity and liquiditySell and confirmed
+
+zBuy = showZones and zoneBuy and confirmed
+zSell = showZones and zoneSell and confirmed
+
+mBuy = showMomentum and momentumBuy and confirmed
+mSell = showMomentum and momentumSell and confirmed
+
+vBuy = showVWAP and vwapBuy and confirmed
+vSell = showVWAP and vwapSell and confirmed
+
+pBuy = showPA and paBuy and confirmed
+pSell = showPA and paSell and confirmed
+
+rBuy = showSRSignals and srBuy and confirmed
+rSell = showSRSignals and srSell and confirmed
+
+bBuy = showBreakRetest and breakBuy and confirmed
+bSell = showBreakRetest and breakSell and confirmed
+
+aBuy = showATR and atrBuy and confirmed
+aSell = showATR and atrSell and confirmed
+
+//====================================================
+// 15. COUNT SYSTEM AGREEMENT
+//====================================================
+buyCount = (tBuy ? 1 : 0) + (sBuy ? 1 : 0) + (lBuy ? 1 : 0) + (zBuy ? 1 : 0) + (mBuy ? 1 : 0) + (vBuy ? 1 : 0) + (pBuy ? 1 : 0) + (rBuy ? 1 : 0) + (bBuy ? 1 : 0) + (aBuy ? 1 : 0)
+
+sellCount = (tSell ? 1 : 0) + (sSell ? 1 : 0) + (lSell ? 1 : 0) + (zSell ? 1 : 0) + (mSell ? 1 : 0) + (vSell ? 1 : 0) + (pSell ? 1 : 0) + (rSell ? 1 : 0) + (bSell ? 1 : 0) + (aSell ? 1 : 0)
+
+aggregateBuy = showAggregate and buyCount >= minScore and buyCount > sellCount and confirmed
+aggregateSell = showAggregate and sellCount >= minScore and sellCount > buyCount and confirmed
+
+//====================================================
+// 16. PLOT SYMBOLS - EACH SYSTEM SEPARATELY
+//====================================================
+plotshape(tBuy, title="01 Trend BUY", style=shape.circle, location=location.belowbar, color=color.blue, size=size.small, text="T+")
+plotshape(tSell, title="01 Trend SELL", style=shape.circle, location=location.abovebar, color=color.blue, size=size.small, text="T-")
+
+plotshape(sBuy, title="02 SMC BUY", style=shape.square, location=location.belowbar, color=color.purple, size=size.small, text="SMC")
+plotshape(sSell, title="02 SMC SELL", style=shape.square, location=location.abovebar, color=color.purple, size=size.small, text="SMC")
+
+plotshape(lBuy, title="03 Liquidity BUY", style=shape.triangleup, location=location.belowbar, color=color.orange, size=size.small, text="LQ")
+plotshape(lSell, title="03 Liquidity SELL", style=shape.triangledown, location=location.abovebar, color=color.orange, size=size.small, text="LQ")
+
+plotshape(zBuy, title="04 FVG OB BUY", style=shape.square, location=location.belowbar, color=color.aqua, size=size.tiny, text="Z")
+plotshape(zSell, title="04 FVG OB SELL", style=shape.square, location=location.abovebar, color=color.fuchsia, size=size.tiny, text="Z")
+
+plotshape(mBuy, title="05 Momentum BUY", style=shape.star, location=location.belowbar, color=color.yellow, size=size.small, text="M")
+plotshape(mSell, title="05 Momentum SELL", style=shape.star, location=location.abovebar, color=color.yellow, size=size.small, text="M")
+
+plotshape(vBuy, title="06 VWAP ADX BUY", style=shape.diamond, location=location.belowbar, color=color.gray, size=size.small, text="V")
+plotshape(vSell, title="06 VWAP ADX SELL", style=shape.diamond, location=location.abovebar, color=color.gray, size=size.small, text="V")
+
+plotshape(pBuy, title="07 Price Action BUY", style=shape.arrowup, location=location.belowbar, color=color.lime, size=size.small, text="PA")
+plotshape(pSell, title="07 Price Action SELL", style=shape.arrowdown, location=location.abovebar, color=color.lime, size=size.small, text="PA")
+
+plotshape(rBuy, title="08 Support Reaction BUY", style=shape.labelup, location=location.belowbar, color=color.green, size=size.tiny, text="SR")
+plotshape(rSell, title="08 Resistance Reaction SELL", style=shape.labeldown, location=location.abovebar, color=color.red, size=size.tiny, text="SR")
+
+plotshape(bBuy, title="09 Breakout Retest BUY", style=shape.diamond, location=location.belowbar, color=color.fuchsia, size=size.small, text="RT")
+plotshape(bSell, title="09 Breakout Retest SELL", style=shape.diamond, location=location.abovebar, color=color.fuchsia, size=size.small, text="RT")
+
+plotshape(aBuy, title="10 ATR BUY", style=shape.cross, location=location.belowbar, color=color.orange, size=size.small, text="ATR")
+plotshape(aSell, title="10 ATR SELL", style=shape.cross, location=location.abovebar, color=color.orange, size=size.small, text="ATR")
+
+plotshape(aggregateBuy, title="MULTI BUY", style=shape.labelup, location=location.belowbar, color=color.green, textcolor=color.white, size=size.normal, text="MULTI BUY")
+plotshape(aggregateSell, title="MULTI SELL", style=shape.labeldown, location=location.abovebar, color=color.red, textcolor=color.white, size=size.normal, text="MULTI SELL")
+
+//====================================================
+// 17. AGGREGATE ENTRY / SL / TP
+//====================================================
+var line entryLine = na
+var line stopLine = na
+var line targetLine = na
+var label tradeLabel = na
+
+if showRiskLevels and (aggregateBuy or aggregateSell)
+    if not na(entryLine)
+        line.delete(entryLine)
+    if not na(stopLine)
+        line.delete(stopLine)
+    if not na(targetLine)
+        line.delete(targetLine)
+    if not na(tradeLabel)
+        label.delete(tradeLabel)
+
+    entry = close
+    risk = atr * atrSL
+    stop = aggregateBuy ? entry - risk : entry + risk
+    target = aggregateBuy ? entry + risk * rr : entry - risk * rr
+
+    entryLine := line.new(bar_index, entry, bar_index + 20, entry, color=color.white, width=2)
+    stopLine := line.new(bar_index, stop, bar_index + 20, stop, color=color.red, width=2)
+    targetLine := line.new(bar_index, target, bar_index + 20, target, color=color.lime, width=2)
+
+    tradeLabel := label.new(bar_index, entry, (aggregateBuy ? "BUY" : "SELL") + "\nEntry: " + str.tostring(entry, format.mintick) + "\nSL: " + str.tostring(stop, format.mintick) + "\nTP: " + str.tostring(target, format.mintick), style=aggregateBuy ? label.style_label_up : label.style_label_down, color=aggregateBuy ? color.green : color.red, textcolor=color.white)
+
+//====================================================
+// 18. MULTI-TIMEFRAME TREND
+//====================================================
+f_trend() =>
+    e20 = ta.ema(close, 20)
+    e50 = ta.ema(close, 50)
+    e200 = ta.ema(close, 200)
+    e20 > e50 and e50 > e200 and close > e20 ? 1 : e20 < e50 and e50 < e200 and close < e20 ? -1 : 0
+
+trendM1 = request.security(syminfo.tickerid, "1", f_trend(), lookahead=barmerge.lookahead_off)
+trendM5 = request.security(syminfo.tickerid, "5", f_trend(), lookahead=barmerge.lookahead_off)
+trendM15 = request.security(syminfo.tickerid, "15", f_trend(), lookahead=barmerge.lookahead_off)
+trendH1 = request.security(syminfo.tickerid, "60", f_trend(), lookahead=barmerge.lookahead_off)
+trendH4 = request.security(syminfo.tickerid, "240", f_trend(), lookahead=barmerge.lookahead_off)
+trendD1 = request.security(syminfo.tickerid, "D", f_trend(), lookahead=barmerge.lookahead_off)
+
+f_trendText(v) =>
+    v == 1 ? "BULLISH" : v == -1 ? "BEARISH" : "SIDEWAY"
+
+f_trendColor(v) =>
+    v == 1 ? color.green : v == -1 ? color.red : color.gray
+
+//====================================================
+// 19. DASHBOARD
+//====================================================
+var table dash = table.new(position.top_right, 3, 17, border_width=1)
+
+if barstate.islast and showDashboard
+    table.cell(dash, 0, 0, "MULTI-SYSTEM PRO", bgcolor=color.rgb(25, 35, 55), text_color=color.white)
+    table.cell(dash, 1, 0, "BUY", bgcolor=color.green, text_color=color.white)
+    table.cell(dash, 2, 0, "SELL", bgcolor=color.red, text_color=color.white)
+
+    table.cell(dash, 0, 1, "System Agreement")
+    table.cell(dash, 1, 1, str.tostring(buyCount))
+    table.cell(dash, 2, 1, str.tostring(sellCount))
+
+    table.cell(dash, 0, 2, "Trend")
+    table.cell(dash, 1, 2, trendBuy ? "BUY" : "-")
+    table.cell(dash, 2, 2, trendSell ? "SELL" : "-")
+
+    table.cell(dash, 0, 3, "SMC")
+    table.cell(dash, 1, 3, smcBuy ? "BUY" : "-")
+    table.cell(dash, 2, 3, smcSell ? "SELL" : "-")
+
+    table.cell(dash, 0, 4, "Liquidity")
+    table.cell(dash, 1, 4, liquidityBuy ? "BUY" : "-")
+    table.cell(dash, 2, 4, liquiditySell ? "SELL" : "-")
+
+    table.cell(dash, 0, 5, "FVG / OB")
+    table.cell(dash, 1, 5, zoneBuy ? "BUY" : "-")
+    table.cell(dash, 2, 5, zoneSell ? "SELL" : "-")
+
+    table.cell(dash, 0, 6, "Momentum")
+    table.cell(dash, 1, 6, momentumBuy ? "BUY" : "-")
+    table.cell(dash, 2, 6, momentumSell ? "SELL" : "-")
+
+    table.cell(dash, 0, 7, "VWAP / ADX")
+    table.cell(dash, 1, 7, vwapBuy ? "BUY" : "-")
+    table.cell(dash, 2, 7, vwapSell ? "SELL" : "-")
+
+    table.cell(dash, 0, 8, "Price Action")
+    table.cell(dash, 1, 8, paBuy ? "BUY" : "-")
+    table.cell(dash, 2, 8, paSell ? "SELL" : "-")
+
+    table.cell(dash, 0, 9, "S/R Reaction")
+    table.cell(dash, 1, 9, srBuy ? "BUY" : "-")
+    table.cell(dash, 2, 9, srSell ? "SELL" : "-")
+
+    table.cell(dash, 0, 10, "Break / Retest")
+    table.cell(dash, 1, 10, breakBuy ? "BUY" : "-")
+    table.cell(dash, 2, 10, breakSell ? "SELL" : "-")
+
+    table.cell(dash, 0, 11, "ATR")
+    table.cell(dash, 1, 11, atrBuy ? "BUY" : "-")
+    table.cell(dash, 2, 11, atrSell ? "SELL" : "-")
+
+    table.cell(dash, 0, 12, "TIMEFRAME", bgcolor=color.rgb(25, 35, 55), text_color=color.white)
+    table.cell(dash, 1, 12, "TREND", bgcolor=color.rgb(25, 35, 55), text_color=color.white)
+    table.cell(dash, 2, 12, "STATUS", bgcolor=color.rgb(25, 35, 55), text_color=color.white)
+
+    table.cell(dash, 0, 13, "M1")
+    table.cell(dash, 1, 13, f_trendText(trendM1), text_color=color.white, bgcolor=f_trendColor(trendM1))
+    table.cell(dash, 2, 13, "MTF")
+
+    table.cell(dash, 0, 14, "M5 / M15")
+    table.cell(dash, 1, 14, f_trendText(trendM5) + " / " + f_trendText(trendM15))
+    table.cell(dash, 2, 14, "MTF")
+
+    table.cell(dash, 0, 15, "H1 / H4")
+    table.cell(dash, 1, 15, f_trendText(trendH1) + " / " + f_trendText(trendH4))
+    table.cell(dash, 2, 15, "MTF")
+
+    table.cell(dash, 0, 16, "D1")
+    table.cell(dash, 1, 16, f_trendText(trendD1), text_color=color.white, bgcolor=f_trendColor(trendD1))
+    table.cell(dash, 2, 16, aggregateBuy ? "BUY" : aggregateSell ? "SELL" : "WAIT")
+
+if barstate.islast and not showDashboard
+    table.clear(dash, 0, 0, 2, 16)
+
+//====================================================
+// 20. ALERTS
+//====================================================
+alertcondition(aggregateBuy, "MULTI SYSTEM BUY", "MULTI-SYSTEM PRO: BUY signal")
+alertcondition(aggregateSell, "MULTI SYSTEM SELL", "MULTI-SYSTEM PRO: SELL signal")
+alertcondition(bullBOS and confirmed, "Bullish BOS", "Bullish BOS detected")
+alertcondition(bearBOS and confirmed, "Bearish BOS", "Bearish BOS detected")
+alertcondition(liquidityBuy and confirmed, "Liquidity Sweep Low", "Bullish liquidity sweep")
+alertcondition(liquiditySell and confirmed, "Liquidity Sweep High", "Bearish liquidity sweep")
