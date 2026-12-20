@@ -4,228 +4,486 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Trading Station | Eightcap</title>
+<title>TRADING STATION</title>
+
+<script src="https://unpkg.com/lightweight-charts@5.4.0/dist/lightweight-charts.standalone.production.js"></script>
 
 <style>
 *{box-sizing:border-box}
-
 body{
- margin:0;
- background:#0b0e14;
- color:#e8edf5;
- font-family:Arial,sans-serif;
+  margin:0;background:#080d18;color:#e5e7eb;
+  font-family:Arial,"Tahoma",sans-serif
 }
-
 header{
- padding:20px 24px;
- background:#121722;
- border-bottom:1px solid #273142;
+  display:flex;justify-content:space-between;align-items:center;
+  padding:16px 22px;background:#101827;border-bottom:1px solid #263247;
+  flex-wrap:wrap;gap:12px
 }
-
-h1{font-size:22px;margin:0}
-
-.sub{
- color:#8c9bb0;
- font-size:13px;
- margin-top:7px;
+.logo{font-size:21px;font-weight:800;letter-spacing:1px;color:#60a5fa}
+.status{font-size:12px;color:#fbbf24}
+main{max-width:1500px;margin:auto;padding:18px}
+.toolbar,.panel,.chart-card,.system-card{
+  background:#111a2a;border:1px solid #263247;border-radius:12px
 }
-
-main{
- max-width:1450px;
- margin:auto;
- padding:20px;
-}
-
-.top{
- display:flex;
- justify-content:space-between;
- align-items:center;
- gap:15px;
- flex-wrap:wrap;
-}
-
+.toolbar{padding:14px;margin-bottom:14px}
+.group{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.group:last-child{margin-bottom:0}
 button{
- background:#1b2534;
- color:#dce5f2;
- border:1px solid #34445b;
- padding:10px 16px;
- border-radius:7px;
- cursor:pointer;
- font-size:14px;
+  background:#1c2940;color:#cbd5e1;border:1px solid #34445f;
+  border-radius:7px;padding:9px 13px;cursor:pointer;font-size:13px
 }
-
-button.active{
- background:#d69b36;
- color:#10151d;
- border-color:#d69b36;
- font-weight:bold;
+button:hover{border-color:#60a5fa;color:white}
+button.active{background:#1d4ed8;color:white;border-color:#3b82f6}
+button:disabled{opacity:.45;cursor:not-allowed}
+select{
+  background:#1c2940;color:white;border:1px solid #34445f;
+  padding:9px;border-radius:7px
 }
-
-.assets,.timeframes{
- display:flex;
- flex-wrap:wrap;
- gap:8px;
+.chart-card{padding:12px}
+.chart-head{
+  display:flex;justify-content:space-between;align-items:center;
+  gap:10px;flex-wrap:wrap;margin-bottom:10px
 }
-
-.section{
- margin-top:22px;
+.symbol-title{font-size:18px;font-weight:bold}
+.demo-tag{
+  background:#78350f;color:#fde68a;padding:5px 9px;
+  border-radius:6px;font-size:11px
 }
-
-#chart{
- width:100%;
- height:650px;
- margin-top:15px;
- border:1px solid #273142;
- border-radius:10px;
- overflow:hidden;
- background:#111722;
+#chart{width:100%;height:540px}
+.indicators{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.toggle{
+  display:flex;align-items:center;gap:7px;background:#1b2639;
+  padding:8px 10px;border-radius:7px;font-size:12px
 }
-
-iframe{
- width:100%;
- height:100%;
- border:0;
+.toggle input{accent-color:#3b82f6}
+.section-title{font-size:16px;font-weight:bold;margin:22px 0 12px}
+.system-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px
 }
-
-.note{
- color:#8290a5;
- font-size:12px;
- margin-top:12px;
+.system-card{padding:13px}
+.system-name{font-weight:bold;font-size:13px;margin-bottom:8px}
+.system-status{font-size:11px;color:#fbbf24}
+.system-desc{font-size:12px;color:#94a3b8;margin-top:6px;line-height:1.5}
+.info-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+  gap:10px;margin-top:14px
 }
-
+.panel{padding:14px}
+.panel small{color:#94a3b8}
+.panel strong{display:block;font-size:17px;margin-top:7px}
+footer{
+  text-align:center;color:#64748b;font-size:11px;
+  padding:24px 10px;line-height:1.8
+}
+footer a{color:#60a5fa}
 @media(max-width:600px){
- main{padding:12px}
- #chart{height:520px}
- h1{font-size:18px}
+  main{padding:10px}
+  header{padding:13px}
+  #chart{height:430px}
 }
 </style>
 </head>
 
 <body>
-
 <header>
-<h1>TRADING STATION</h1>
-<div class="sub">
-EIGHTCAP · GOLD · BITCOIN · TECHNICAL ANALYSIS
-</div>
+  <div class="logo">TRADING STATION</div>
+  <div class="status">● DEMO MODE — ยังไม่ใช่ราคาตลาดจริง</div>
 </header>
 
 <main>
+  <section class="toolbar">
+    <div class="group">
+      <strong>สินทรัพย์:</strong>
+      <button class="active" id="btnGold" onclick="changeSymbol('XAUUSD')">XAUUSD</button>
+      <button id="btnBTC" onclick="changeSymbol('BTCUSD')">BTCUSD</button>
+      <span style="color:#64748b;font-size:12px">แหล่งข้อมูล: DEMO</span>
+    </div>
 
-<div class="section">
-<div class="sub">SELECT MARKET</div>
-<div class="assets" style="margin-top:10px">
-<button class="active" data-symbol="EIGHTCAP:XAUUSD">
-🥇 XAUUSD
-</button>
+    <div class="group">
+      <strong>Timeframe:</strong>
+      <button class="active tf" data-tf="1" onclick="changeTF(1,this)">M1</button>
+      <button class="tf" data-tf="5" onclick="changeTF(5,this)">M5</button>
+      <button class="tf" data-tf="15" onclick="changeTF(15,this)">M15</button>
+      <button class="tf" data-tf="30" onclick="changeTF(30,this)">M30</button>
+      <button class="tf" data-tf="60" onclick="changeTF(60,this)">H1</button>
+      <button class="tf" data-tf="240" onclick="changeTF(240,this)">H4</button>
+      <button class="tf" data-tf="1440" onclick="changeTF(1440,this)">D1</button>
+    </div>
+  </section>
 
-<button data-symbol="EIGHTCAP:BTCUSD">
-₿ BTCUSD
-</button>
-</div>
-</div>
+  <section class="chart-card">
+    <div class="chart-head">
+      <div>
+        <div class="symbol-title" id="chartTitle">XAUUSD · M1</div>
+        <small style="color:#94a3b8">Custom Candlestick Chart</small>
+      </div>
+      <span class="demo-tag">SIMULATED DATA</span>
+    </div>
 
-<div class="section top">
-<div>
-<strong id="marketName">XAUUSD</strong>
-<div class="sub" id="marketDescription">
-Gold / US Dollar · Eightcap
-</div>
-</div>
+    <div id="chart"></div>
 
-<div class="timeframes">
-<button data-tf="1">M1</button>
-<button data-tf="5">M5</button>
-<button data-tf="15" class="active">M15</button>
-<button data-tf="60">H1</button>
-<button data-tf="240">H4</button>
-<button data-tf="D">D1</button>
-</div>
-</div>
+    <div class="indicators">
+      <label class="toggle">
+        <input type="checkbox" id="ema20" checked onchange="toggleEMA(20,this.checked)">
+        EMA 20
+      </label>
+      <label class="toggle">
+        <input type="checkbox" id="ema50" checked onchange="toggleEMA(50,this.checked)">
+        EMA 50
+      </label>
+      <label class="toggle">
+        <input type="checkbox" id="ema200" onchange="toggleEMA(200,this.checked)">
+        EMA 200
+      </label>
+      <label class="toggle">
+        <input type="checkbox" id="paToggle" checked onchange="togglePA(this.checked)">
+        PA Signals
+      </label>
+    </div>
+  </section>
 
-<div id="chart">
-<iframe
- id="tv"
- src="https://www.tradingview.com/widgetembed/?symbol=EIGHTCAP%3AXAUUSD&interval=15&theme=dark&style=1&locale=en&toolbarbg=%23111722&enable_publishing=false&allow_symbol_change=false&save_image=false&hide_side_toolbar=false&details=true&hotlist=false&calendar=false"
- allowfullscreen>
-</iframe>
-</div>
+  <div class="info-grid">
+    <div class="panel">
+      <small>สัญลักษณ์</small>
+      <strong id="infoSymbol">XAUUSD</strong>
+    </div>
+    <div class="panel">
+      <small>Timeframe</small>
+      <strong id="infoTF">M1</strong>
+    </div>
+    <div class="panel">
+      <small>แท่งเทียนตัวอย่าง</small>
+      <strong id="candleCount">300</strong>
+    </div>
+    <div class="panel">
+      <small>สถานะข้อมูล</small>
+      <strong style="color:#fbbf24">DEMO</strong>
+    </div>
+  </div>
 
-<div class="note">
-Data and chart provided by TradingView.
-Market source: Eightcap.
-</div>
+  <div class="section-title">INDICATOR SYSTEMS</div>
+  <div class="system-grid" id="systems"></div>
 
+  <div class="section-title">PRICE ACTION</div>
+  <div class="system-grid">
+    <div class="system-card">
+      <div class="system-name">Bullish Engulfing</div>
+      <div class="system-status" style="color:#94a3b8">ตรวจจับเบื้องต้น</div>
+      <div class="system-desc">ตรวจจับแท่งเขียวที่กลืนตัวแท่งก่อนหน้า</div>
+    </div>
+    <div class="system-card">
+      <div class="system-name">Bearish Engulfing</div>
+      <div class="system-status" style="color:#94a3b8">ตรวจจับเบื้องต้น</div>
+      <div class="system-desc">ตรวจจับแท่งแดงที่กลืนตัวแท่งก่อนหน้า</div>
+    </div>
+    <div class="system-card">
+      <div class="system-name">Pin Bar</div>
+      <div class="system-status" style="color:#94a3b8">ตรวจจับเบื้องต้น</div>
+      <div class="system-desc">ตรวจจับแท่งที่มีไส้เทียนยาวผิดปกติ</div>
+    </div>
+    <div class="system-card">
+      <div class="system-name">Rejection Candle</div>
+      <div class="system-status" style="color:#94a3b8">เตรียมพัฒนา</div>
+      <div class="system-desc">ตรวจจับแท่งเทียนปฏิเสธราคา</div>
+    </div>
+  </div>
 </main>
 
+<footer>
+  TRADING STATION · Custom Chart V1<br>
+  Charting library by <a href="https://www.tradingview.com/" target="_blank">TradingView</a> · Lightweight Charts
+</footer>
+
 <script>
-let currentSymbol = "EIGHTCAP:XAUUSD";
-let currentTF = "15";
+const systems = [
+  ["01","Trend Following","EMA 20 / 50 / 200 + Market Structure"],
+  ["02","Smart Money Concepts","BOS / CHOCH"],
+  ["03","Liquidity Sweep","กวาด High / Low สำคัญ"],
+  ["04","FVG + Order Block","Fair Value Gap / OB Zones"],
+  ["05","Momentum","RSI / MACD"],
+  ["06","VWAP + ADX","ทิศทางและความแข็งแรงของเทรนด์"],
+  ["07","Price Action","Engulfing / Pin Bar / Rejection"],
+  ["08","Support / Resistance","Swing High / Swing Low"],
+  ["09","Breakout + Retest","ทะลุกรอบและกลับมาทดสอบ"],
+  ["10","Volatility + ATR","ความผันผวนและระยะ SL"]
+];
 
-const frame = document.getElementById("tv");
+document.getElementById("systems").innerHTML = systems.map(s => `
+  <div class="system-card">
+    <div class="system-name">${s[0]} · ${s[1]}</div>
+    <div class="system-status">● เตรียมพัฒนา</div>
+    <div class="system-desc">${s[2]}</div>
+  </div>
+`).join("");
 
-function updateChart(){
+let symbol = "XAUUSD";
+let timeframe = 1;
+let candles = [];
+let emaSeries = {};
+let paMarkers = null;
 
- const url = new URL(
- "https://www.tradingview.com/widgetembed/"
- );
+const chartElement = document.getElementById("chart");
+const chart = LightweightCharts.createChart(chartElement, {
+  width: chartElement.clientWidth,
+  height: chartElement.clientHeight,
+  layout: {
+    background: { type: "solid", color: "#111a2a" },
+    textColor: "#cbd5e1",
+    attributionLogo: true
+  },
+  grid: {
+    vertLines: { color: "#1d293b" },
+    horzLines: { color: "#1d293b" }
+  },
+  rightPriceScale: {
+    borderColor: "#34445f"
+  },
+  timeScale: {
+    borderColor: "#34445f",
+    timeVisible: true,
+    secondsVisible: false
+  },
+  crosshair: {
+    vertLine: { color: "#64748b", labelBackgroundColor: "#334155" },
+    horzLine: { color: "#64748b", labelBackgroundColor: "#334155" }
+  },
+  handleScroll: true,
+  handleScale: true
+});
 
- url.searchParams.set("symbol",currentSymbol);
- url.searchParams.set("interval",currentTF);
- url.searchParams.set("theme","dark");
- url.searchParams.set("style","1");
- url.searchParams.set("locale","en");
- url.searchParams.set("toolbarbg","#111722");
- url.searchParams.set("enable_publishing","false");
- url.searchParams.set("allow_symbol_change","false");
- url.searchParams.set("save_image","false");
- url.searchParams.set("hide_side_toolbar","false");
- url.searchParams.set("details","true");
- url.searchParams.set("hotlist","false");
- url.searchParams.set("calendar","false");
+const candleSeries = chart.addSeries(
+  LightweightCharts.CandlestickSeries,
+  {
+    upColor: "#16a34a",
+    downColor: "#ef4444",
+    borderUpColor: "#16a34a",
+    borderDownColor: "#ef4444",
+    wickUpColor: "#16a34a",
+    wickDownColor: "#ef4444"
+  }
+);
 
- frame.src = url.toString();
+const emaColors = {
+  20: "#facc15",
+  50: "#38bdf8",
+  200: "#c084fc"
+};
+
+[20,50,200].forEach(period => {
+  emaSeries[period] = chart.addSeries(
+    LightweightCharts.LineSeries,
+    {
+      color: emaColors[period],
+      lineWidth: 2,
+      priceLineVisible: false,
+      lastValueVisible: true,
+      visible: period !== 200
+    }
+  );
+});
+
+function seededRandom(seed) {
+  let x = seed;
+  return function() {
+    x = (x * 1664525 + 1013904223) % 4294967296;
+    return x / 4294967296;
+  };
 }
 
-document.querySelectorAll("[data-symbol]").forEach(button=>{
+function generateData() {
+  const random = seededRandom(
+    (symbol === "XAUUSD" ? 12345 : 98765) + timeframe * 100
+  );
 
- button.addEventListener("click",()=>{
+  const base = symbol === "XAUUSD" ? 2650 : 95000;
+  let price = base;
+  const now = Math.floor(Date.now()/1000);
+  const interval = timeframe * 60;
+  const result = [];
 
-  currentSymbol = button.dataset.symbol;
+  for(let i=300;i>0;i--) {
+    const open = price;
+    const movement = (random() - 0.49) *
+      (symbol === "XAUUSD" ? 5 : 180);
+    const close = open + movement;
+    const wick = symbol === "XAUUSD" ? 2.5 : 90;
+    const high = Math.max(open,close) + random()*wick;
+    const low = Math.min(open,close) - random()*wick;
 
-  document.querySelectorAll("[data-symbol]")
-   .forEach(b=>b.classList.remove("active"));
+    result.push({
+      time: now - i*interval,
+      open: Number(open.toFixed(2)),
+      high: Number(high.toFixed(2)),
+      low: Number(low.toFixed(2)),
+      close: Number(close.toFixed(2))
+    });
+    price = close;
+  }
+  return result;
+}
 
+function calculateEMA(data, period) {
+  const result = [];
+  const multiplier = 2/(period+1);
+  let previous = null;
+
+  data.forEach((candle,index) => {
+    if(index === period-1) {
+      const initial = data.slice(0,period)
+        .reduce((sum,c) => sum+c.close,0)/period;
+      previous = initial;
+    } else if(index >= period) {
+      previous = (candle.close-previous)*multiplier+previous;
+    }
+
+    if(index >= period-1) {
+      result.push({
+        time:candle.time,
+        value:Number(previous.toFixed(2))
+      });
+    }
+  });
+  return result;
+}
+
+function detectPA(data) {
+  const markers = [];
+
+  for(let i=1;i<data.length;i++) {
+    const prev = data[i-1];
+    const curr = data[i];
+
+    const prevBull = prev.close > prev.open;
+    const currBull = curr.close > curr.open;
+
+    const bullishEngulf =
+      !prevBull && currBull &&
+      curr.open <= prev.close &&
+      curr.close >= prev.open;
+
+    const bearishEngulf =
+      prevBull && !currBull &&
+      curr.open >= prev.close &&
+      curr.close <= prev.open;
+
+    const body = Math.max(Math.abs(curr.close-curr.open),0.0001);
+    const upper = curr.high-Math.max(curr.open,curr.close);
+    const lower = Math.min(curr.open,curr.close)-curr.low;
+
+    const bullishPin = lower > body*2.5 && upper < body*1.2;
+    const bearishPin = upper > body*2.5 && lower < body*1.2;
+
+    if(bullishEngulf) {
+      markers.push({
+        time:curr.time,
+        position:"belowBar",
+        color:"#22c55e",
+        shape:"arrowUp",
+        text:"Bull Engulf"
+      });
+    } else if(bearishEngulf) {
+      markers.push({
+        time:curr.time,
+        position:"aboveBar",
+        color:"#ef4444",
+        shape:"arrowDown",
+        text:"Bear Engulf"
+      });
+    } else if(bullishPin) {
+      markers.push({
+        time:curr.time,
+        position:"belowBar",
+        color:"#38bdf8",
+        shape:"circle",
+        text:"Bull Pin"
+      });
+    } else if(bearishPin) {
+      markers.push({
+        time:curr.time,
+        position:"aboveBar",
+        color:"#f97316",
+        shape:"circle",
+        text:"Bear Pin"
+      });
+    }
+  }
+  return markers;
+}
+
+function renderChart() {
+  candles = generateData();
+  candleSeries.setData(candles);
+
+  [20,50,200].forEach(period => {
+    emaSeries[period].setData(calculateEMA(candles,period));
+  });
+
+  if(paMarkers) {
+    paMarkers.setMarkers([]);
+  } else {
+    paMarkers = LightweightCharts.createSeriesMarkers(
+      candleSeries, []
+    );
+  }
+
+  if(document.getElementById("paToggle").checked) {
+    paMarkers.setMarkers(detectPA(candles));
+  }
+
+  chart.timeScale().fitContent();
+
+  const tfName = {
+    1:"M1",5:"M5",15:"M15",30:"M30",
+    60:"H1",240:"H4",1440:"D1"
+  }[timeframe];
+
+  document.getElementById("chartTitle").textContent =
+    symbol+" · "+tfName;
+  document.getElementById("infoSymbol").textContent = symbol;
+  document.getElementById("infoTF").textContent = tfName;
+  document.getElementById("candleCount").textContent = candles.length;
+}
+
+function changeSymbol(value) {
+  symbol = value;
+  document.getElementById("btnGold").classList.toggle(
+    "active",value==="XAUUSD"
+  );
+  document.getElementById("btnBTC").classList.toggle(
+    "active",value==="BTCUSD"
+  );
+  renderChart();
+}
+
+function changeTF(value,button) {
+  timeframe = value;
+  document.querySelectorAll(".tf").forEach(b =>
+    b.classList.remove("active")
+  );
   button.classList.add("active");
+  renderChart();
+}
 
-  const isGold = currentSymbol === "EIGHTCAP:XAUUSD";
+function toggleEMA(period,visible) {
+  emaSeries[period].applyOptions({visible});
+}
 
-  document.getElementById("marketName").textContent =
-   isGold ? "XAUUSD" : "BTCUSD";
+function togglePA(visible) {
+  if(!paMarkers) return;
+  paMarkers.setMarkers(visible ? detectPA(candles) : []);
+}
 
-  document.getElementById("marketDescription").textContent =
-   isGold ? "Gold / US Dollar · Eightcap" :
-   "Bitcoin / US Dollar · Eightcap";
-
-  updateChart();
- });
+const resizeObserver = new ResizeObserver(entries => {
+  if(!entries.length) return;
+  const rect = entries[0].contentRect;
+  chart.applyOptions({
+    width: Math.floor(rect.width),
+    height: Math.floor(rect.height)
+  });
 });
+resizeObserver.observe(chartElement);
 
-document.querySelectorAll("[data-tf]").forEach(button=>{
-
- button.addEventListener("click",()=>{
-
-  currentTF = button.dataset.tf;
-
-  document.querySelectorAll("[data-tf]")
-   .forEach(b=>b.classList.remove("active"));
-
-  button.classList.add("active");
-
-  updateChart();
- });
-});
+renderChart();
 </script>
-
 </body>
 </html>
